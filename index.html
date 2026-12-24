@@ -1052,18 +1052,21 @@
     for (var i = 0; i < n; i++) {
       var p = photos[i];
       if (!p.uid) p.uid = ++photoUid;
-      var u = 0.16 + (i / Math.max(1, n)) * 0.66 + Math.random() * 0.04;
+      // 挂在圣诞树锥面上：高度均匀分布在下 2/3，黄金角错开圆周避免扎堆
+      var u = 0.15 + ((i + 0.5) / Math.max(1, n)) * 0.68 + (Math.random() - 0.5) * 0.03;
       var y = BASE_Y + u * H_TREE;
-      var rr = R_TREE * Math.pow(1 - u, 1.10) * (1.26 + Math.random() * 0.27) + 0.10;
-      var th = i / Math.max(1, n) * 6.2832 + offset + (Math.random() - 0.5) * 0.30;
+      var coneR = R_TREE * Math.pow(1 - u, 1.10);
+      var rr = coneR * (0.88 + Math.random() * 0.14) + 0.03;
+      var th = offset + i * 2.39996323 + (Math.random() - 0.5) * 0.22;
       p.a = { x: Math.cos(th) * rr, y: y, z: Math.sin(th) * rr };
       p.orbit = offset + i / n * Math.PI * 2;
       var rad = 1.00 + Math.random() * 0.85;
       var phi = Math.acos(2 * Math.random() - 1);
       var the = Math.random() * 6.2832;
       p.b = { x: rad * Math.sin(phi) * Math.cos(the), y: rad * Math.cos(phi) * 0.62, z: rad * Math.sin(phi) * Math.sin(the) };
-      p.w = 0.27 + Math.random() * 0.08;
-      p.angle = (Math.random() - 0.5) * 0.26;
+      // 统一视觉体量：竖图窄一点、横图宽一点，挂件不会盖住整棵树
+      p.w = 0.185 * clamp(p.aspect / 0.8, 0.62, 1);
+      p.angle = (Math.random() - 0.5) * 0.20;
       p.phase = Math.random() * 6.2832;
       p.delay = Math.random() * 0.30;
       p.sx = -9999; p.sy = -9999; p.sw = 0; p.depth = 0;
@@ -1166,13 +1169,28 @@
     ctx.rotate(rot);
 
     if (withString) {
-      ctx.strokeStyle = 'rgba(255,226,180,' + (0.22 * alpha) + ')';
-      ctx.lineWidth = 1;
+      // 树灯映在卡片周围的暖光，让挂件融入树的氛围
+      var glowR = Math.max(w * 1.3, h * 0.85);
+      var wg = ctx.createRadialGradient(0, 0, 0, 0, 0, glowR);
+      wg.addColorStop(0, 'rgba(255,196,120,0.20)');
+      wg.addColorStop(0.55, 'rgba(255,176,96,0.06)');
+      wg.addColorStop(1, 'rgba(255,176,96,0)');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.arc(0, 0, glowR, 0, 6.2832); ctx.fill();
+
+      // 细吊绳 + 枝头小光点
       var top = -h / 2 - pad;
+      var slen = Math.max(12, w * 0.55);
+      ctx.strokeStyle = 'rgba(255,226,180,' + (0.34 * alpha) + ')';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, top);
-      ctx.lineTo(0, top - Math.max(10, w * 0.22));
+      ctx.quadraticCurveTo(w * 0.07, top - slen * 0.5, 0, top - slen);
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255,222,156,' + (0.78 * alpha) + ')';
+      ctx.beginPath();
+      ctx.arc(0, top - slen, Math.max(1.2, w * 0.024), 0, 6.2832);
+      ctx.fill();
     }
 
     ctx.shadowColor = 'rgba(0,0,0,0.55)';
@@ -2702,6 +2720,18 @@
       ? hitPhoto(photoPointer.x, photoPointer.y) : -1;
     cvs.classList.toggle('photo-hover', hovered >= 0);
 
+    // 树态：处于树后方的照片先画，再让粒子和灯串叠上去，形成前后遮挡与纵深感
+    var backSplit = treeMix > 0.02;
+    var backLimit = CAM.z + 0.18;
+    if (backSplit) {
+      ctx.globalCompositeOperation = 'source-over';
+      for (var bpi = 0; bpi < drawList.length; bpi++) {
+        var bpp = photos[drawList[bpi]];
+        if (bpp.depth <= backLimit || !(bpp.al > 0.03)) continue;
+        drawPhotoItem(bpp, bpp.sx, bpp.sy, bpp.sw * (1 + 0.16 * (bpp.hover || 0)), bpp.al * treeMix * 0.78, bpp.rot, true);
+      }
+    }
+
     ctx.globalCompositeOperation = 'lighter';
 
     /* ---- 粒子 ---- */
@@ -2755,7 +2785,10 @@
       if (!(pp2.al > 0.03)) continue;
       var hover = pp2.hover || 0;
       pp2.hover = hover + ((drawList[di] === hovered ? 1 : 0) - hover) * Math.min(1, dt * 0.012);
-      drawPhotoItem(pp2, pp2.sx, pp2.sy, pp2.sw * (1 + 0.16 * pp2.hover), pp2.al, pp2.rot, state.m < 0.5);
+      var frontA = pp2.al;
+      if (backSplit && pp2.depth > backLimit) frontA *= (1 - treeMix);
+      if (frontA <= 0.03) continue;
+      drawPhotoItem(pp2, pp2.sx, pp2.sy, pp2.sw * (1 + 0.16 * pp2.hover), frontA, pp2.rot, state.m < 0.5);
     }
 
     ctx.globalCompositeOperation = 'lighter';
