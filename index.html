@@ -2522,7 +2522,11 @@
       state.rot += rotationVelocity * dt;
       rotationVelocity *= Math.exp(-dt / 380);
       if (ts > holdRotationUntil) {
-        state.rot += dt * (0.00013 + state.m * 0.00035 * (1 - orbitMix * 0.85)) * (palmActive ? 0.15 : 1);
+        // 手势模式下星云不自转：手停下/离开画面，粒子就停住，不会被背景自转一直带着跑
+        var autoSpin = (G.enabled && mode === 'SCATTER')
+          ? 0
+          : (0.00013 + state.m * 0.00035 * (1 - orbitMix * 0.85)) * (palmActive ? 0.15 : 1);
+        state.rot += dt * autoSpin;
       }
     }
 
