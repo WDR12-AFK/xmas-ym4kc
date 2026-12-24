@@ -700,7 +700,7 @@
 
   var MP_CDN   = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
   var MP_WASM  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
-  var MP_MODEL = 'https://cdn.jsdelivr.net/gh/WDR12-AFK/xmas-ym4kc@main/hand_landmarker.task';
+  var MP_MODEL = 'https://cdn.jsdelivr.net/gh/WDR12-AFK/xmas-ym4kc@f84a9d1/hand_landmarker.task';
   var MP_MODEL_FALLBACK = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
   var qs = new URLSearchParams(location.search);
@@ -1837,14 +1837,21 @@
 
       var fileset = null;
       var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+      var usedLocalWasm = false;
       if (isHttp) {
-        try { fileset = await withTimeout(MP.FilesetResolver.forVisionTasks('wasm'), 20000, 'WASM_LOCAL_FAIL'); }
-        catch (e) { fileset = null; }
+        try {
+          // 确认本地确实放了 wasm 再用，否则 forVisionTasks('wasm') 不报错、会在初始化时才失败
+          var wasmProbe = await withTimeout(fetch('wasm/vision_wasm_internal.js', { method: 'HEAD' }), 4000, 'WASM_PROBE_TIMEOUT');
+          if (wasmProbe.ok) {
+            fileset = await withTimeout(MP.FilesetResolver.forVisionTasks('wasm'), 20000, 'WASM_LOCAL_FAIL');
+            usedLocalWasm = true;
+          }
+        } catch (e) { fileset = null; }
       }
       if (!fileset) {
         fileset = await withTimeout(MP.FilesetResolver.forVisionTasks(MP_WASM), 30000, 'WASM_TIMEOUT');
       }
-      diagLine('✓ wasm 就绪（' + (isHttp ? '本地' : 'CDN') + '）');
+      diagLine('✓ wasm 就绪（' + (usedLocalWasm ? '本地' : 'CDN') + '）');
 
       /* ---- 3. 模型：内嵌 base64 → 本地文件 → IndexedDB → 远程下载 ---- */
       var modelBuf = await readInlineModel();
