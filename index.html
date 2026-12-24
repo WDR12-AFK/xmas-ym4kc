@@ -602,9 +602,7 @@
 <dialog class="scene-dialog wish-card" id="wishCard" aria-labelledby="wishTitle">
   <span class="wish-star" aria-hidden="true">✧</span>
   <h2 id="wishTitle" lang="en">Merry Christmas!</h2>
-  <p>希望这个冬天，你能遇到很多温柔和美好。</p>
-  <p>也希望这份小小的礼物，能给你带来一点惊喜。</p>
-  <button class="btn" type="button" id="btnWishLetter">打开这封信</button>
+  <p>昨天是段历史，明天是个谜团，而今天是天赐的礼物，像珍惜礼物那样珍惜今天。</p>
   <form method="dialog"><button class="btn" type="submit">关闭</button></form>
 </dialog>
 
@@ -2206,7 +2204,7 @@
       if (mode === 'FOCUS') closeFocus();
       else focusNearest();
     } else if (g.name === 'HEART' && edge) {
-      openLetter();
+      if (mode === 'TREE' && !wishCard.open && !state.reading) wishCard.showModal();
     }
 
     if (g.name !== 'PALM') {
@@ -2911,11 +2909,6 @@
     chime(false);
     wishCard.showModal();
   });
-  $('btnWishLetter').addEventListener('click', function () {
-    if (!wishCard.open) return;
-    wishCard.close();
-    openLetter();
-  });
   ctlMore.addEventListener('click', function (e) {
     if (e.target.closest('button')) {
       ctlMore.open = false;
@@ -3039,7 +3032,6 @@
     }
     if (e.target === cvs && e.key === 'Enter' && !state.reading && mode !== 'FOCUS') focusNearest();
     if (e.key === 'f' || e.key === 'F') toggleImmersion();
-    if ((e.key === 'l' || e.key === 'L') && !state.reading) openLetter();
     if (e.key === ' ' && !state.reading) {
       e.preventDefault();
       if (mode === 'FOCUS') closeFocus();
@@ -3431,7 +3423,6 @@
       perf: function () { return { bitmapBuilds: focusBitmap.builds, key: focusBitmap.key }; }
     };
 
-    if (qs.get('open') === '1') setTimeout(openLetter, 800);
     if (qs.get('gesture') === '1') setTimeout(enableGesture, 1200);
   }
 
