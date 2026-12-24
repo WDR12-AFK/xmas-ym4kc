@@ -585,7 +585,6 @@
     <div class="ctl-menu">
       <button class="btn" id="btnSnapshot" type="button">保存纪念图</button>
       <button class="btn" id="btnChooseMusic" type="button">选择音乐</button>
-      <button class="btn" id="btnLetter" type="button">打开这封信</button>
       <button class="btn" id="btnSave" type="button">保存作品</button>
       <button class="btn" id="btnImport" type="button">导入作品</button>
     </div>
@@ -605,6 +604,7 @@
   <h2 id="wishTitle" lang="en">Merry Christmas!</h2>
   <p>希望这个冬天，你能遇到很多温柔和美好。</p>
   <p>也希望这份小小的礼物，能给你带来一点惊喜。</p>
+  <button class="btn" type="button" id="btnWishLetter">打开这封信</button>
   <form method="dialog"><button class="btn" type="submit">关闭</button></form>
 </dialog>
 
@@ -695,7 +695,7 @@
     to:    '张越同学',
     from:  '一位朋友',
     greet: '见字如面',
-    body:  '圣诞快乐！\n\n冬天一到，街上的灯就亮得早。这棵小树也点亮了，挂了几张照片，留给你慢慢看。\n\n愿这个冬天有热茶、晴天，也有一些值得记下来的小事。'
+    body:  '昨天是段历史，明天是个谜团，而今天是天赐的礼物，像珍惜礼物那样珍惜今天。'
   };
 
   var MP_VER = '0.10.14';
@@ -2852,7 +2852,6 @@
   /* =========================================================
    * 12. 交互绑定
    * =======================================================*/
-  $('btnLetter').addEventListener('click', openLetter);
   $('btnClose').addEventListener('click', function (e) { e.stopPropagation(); closeLetter(); });
   $('btnReread').addEventListener('click', function (e) { e.stopPropagation(); startTyping(); });
   $('sheet').addEventListener('click', function (e) {
@@ -2911,6 +2910,11 @@
     ctlMore.open = false;
     chime(false);
     wishCard.showModal();
+  });
+  $('btnWishLetter').addEventListener('click', function () {
+    if (!wishCard.open) return;
+    wishCard.close();
+    openLetter();
   });
   ctlMore.addEventListener('click', function (e) {
     if (e.target.closest('button')) {
