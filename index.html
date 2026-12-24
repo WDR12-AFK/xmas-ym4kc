@@ -348,6 +348,37 @@
     background:#7ce0a8;box-shadow:0 0 8px rgba(124,224,168,.9);
   }
 
+  .cam .cam-help{
+    position:absolute;left:6px;top:6px;width:19px;height:19px;padding:0;
+    display:grid;place-items:center;border-radius:50%;cursor:pointer;
+    border:1px solid rgba(255,224,180,.55);background:rgba(10,14,20,.72);
+    color:#ffe6b8;font:600 11px/1 var(--sans);z-index:1;
+  }
+  .cam .cam-help:focus-visible{outline:1px solid #e2bc7d;outline-offset:2px}
+
+  /* ---------- 手势玩法说明 ---------- */
+  .gesture-guide{
+    position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:8;
+    width:min(390px,calc(100vw - 24px));padding:12px 15px 10px;border-radius:14px;
+    background:rgba(13,18,14,.95);border:1px solid rgba(255,224,180,.3);
+    box-shadow:0 14px 36px rgba(0,0,0,.62);color:#f3e4cc;font-family:var(--sans);
+    transform:translate(-50%,-8px);opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .35s ease,transform .35s ease,visibility .35s;
+  }
+  .gesture-guide.on{opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto}
+  body.focusing .gesture-guide,body.reading .gesture-guide,body.immersive .gesture-guide{opacity:0;visibility:hidden;pointer-events:none}
+  .gesture-guide .gg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;
+    font:400 15px/1.2 var(--serif);letter-spacing:.14em;color:#ffe9bf}
+  .gesture-guide .gg-close{appearance:none;border:0;background:none;cursor:pointer;padding:2px 4px;
+    color:rgba(255,232,200,.72);font-size:19px;line-height:1}
+  .gesture-guide ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .gesture-guide li{display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:1.5}
+  .gesture-guide li .g{font-size:15px;width:20px;flex:none;text-align:center}
+  .gesture-guide li b{font-weight:500;color:#ffe1ad;flex:none;letter-spacing:.08em}
+  .gesture-guide li .d{color:rgba(244,228,204,.84);letter-spacing:.02em}
+  .gesture-guide .gg-tip{margin:9px 0 0;padding-top:7px;border-top:1px solid rgba(255,224,180,.14);
+    font-size:11px;color:rgba(244,228,204,.6);letter-spacing:.04em;text-align:center;line-height:1.5}
+
   /* ---------- 状态提示 ---------- */
   .hud{
     position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));
@@ -569,8 +600,21 @@
 <div class="cam" id="camWrap">
   <canvas id="camCanvas" width="320" height="240"></canvas>
   <video id="cam" playsinline muted autoplay hidden></video>
+  <button class="cam-help" id="btnGestureHelp" type="button" aria-label="查看手势玩法" title="手势玩法">?</button>
   <span class="tag" id="camTag">手势</span>
   <span class="dot"></span>
+</div>
+
+<div class="gesture-guide" id="gestureGuide" role="note" aria-label="手势玩法">
+  <div class="gg-head"><span>✋ 手势玩法</span><button class="gg-close" id="btnGestureGuideClose" type="button" aria-label="关闭说明">×</button></div>
+  <ul>
+    <li><span class="g">✊</span><b>握拳</b><span class="d">粒子聚拢成圣诞树</span></li>
+    <li><span class="g">🖐</span><b>张开</b><span class="d">粒子散开成星云：左右转方向 · 上下调俯仰 · 前推放大、后拉缩小</span></li>
+    <li><span class="g">☝️</span><b>单指</b><span class="d">打开画面中央的照片；大图里再单指一次关闭</span></li>
+    <li><span class="g">👌</span><b>捏合</b><span class="d">打开手边附近的照片</span></li>
+    <li><span class="g">🫶</span><b>比心</b><span class="d">打开圣诞祝福卡</span></li>
+  </ul>
+  <p class="gg-tip">把手放进右下角小窗，停在画面中间片刻即可识别 · 点小窗左上角 ? 可再看</p>
 </div>
 
 <nav class="ctl" aria-label="圣诞树工具">
@@ -1647,6 +1691,28 @@
   /* =========================================================
    * 9. 手势（MediaPipe HandLandmarker）
    * =======================================================*/
+  var gestureGuide = $('gestureGuide');
+  var gestureGuideTimer = null;
+  function showGestureGuide(autoHideMs) {
+    if (!gestureGuide) return;
+    gestureGuide.classList.add('on');
+    if (gestureGuideTimer) clearTimeout(gestureGuideTimer);
+    gestureGuideTimer = null;
+    if (autoHideMs) gestureGuideTimer = setTimeout(hideGestureGuide, autoHideMs);
+  }
+  function hideGestureGuide() {
+    if (!gestureGuide) return;
+    gestureGuide.classList.remove('on');
+    if (gestureGuideTimer) clearTimeout(gestureGuideTimer);
+    gestureGuideTimer = null;
+  }
+  $('btnGestureGuideClose').addEventListener('click', hideGestureGuide);
+  $('btnGestureHelp').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (gestureGuide.classList.contains('on')) hideGestureGuide();
+    else showGestureGuide(0);
+  });
+
   var G = {
     loading: false, enabled: false, ready: false,
     video: $('cam'), landmarker: null, stream: null,
@@ -1834,6 +1900,7 @@
     var btn = $('btnGesture');
     G.loading = true;
     G.lastError = '';
+    showGestureGuide(15000);
     btn.classList.add('busy');
     btn.innerHTML = '<i class="i">✋</i>启动中';
     toast('正在请求摄像头…', 4000);
@@ -1966,7 +2033,7 @@
       btn.classList.add('on');
       btn.classList.remove('busy');
       btn.innerHTML = '<i class="i">✋</i>已开';
-      toast('张手散开 · 前推放大 · 握拳聚拢 · 捏合聚焦 · 比心开信', 4600);
+      toast('手势已开启 · 把手放在画面中间识别，玩法见上方提示', 4200);
       requestAnimationFrame(detectLoop);
 
     } catch (err) {
@@ -2029,6 +2096,7 @@
     }
     if (G.video) G.video.srcObject = null;
     $('camWrap').classList.remove('on');
+    hideGestureGuide();
     var btn = $('btnGesture');
     btn.classList.remove('on');
     btn.innerHTML = '<i class="i">✋</i>手势';
@@ -2113,8 +2181,8 @@
     FIST:  '✊ 握拳 · 聚拢',
     PALM:  '🖐 张开 · 拖动 / 缩放',
     POINT: '☝️ 单指 · 打开/关闭',
-    PINCH: '👌 捏合 · 切换照片',
-    HEART: '🫶 比心 · 打开信',
+    PINCH: '👌 捏合 · 打开照片',
+    HEART: '🫶 比心 · 祝福卡',
     NONE:  '· 未识别'
   };
 
