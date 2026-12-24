@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>送给你的生日礼物</title>
+<title>送你一个圣诞礼物</title>
 <style>
   :root{
     --bg:#04060a;
@@ -503,8 +503,8 @@
   .actions button:hover{background:rgba(255,240,214,.18);color:#fff}
 
   @media (max-width:600px){
-    .ctl{gap:2px;bottom:calc(16px + env(safe-area-inset-bottom))}
-    .ctl .btn{padding:6px 8px;gap:4px}
+    .ctl{gap:0;padding:4px;bottom:calc(16px + env(safe-area-inset-bottom))}
+    .ctl .btn{padding:6px 6px;gap:3px;font-size:10.5px;letter-spacing:.02em}
     .btn{padding:9px 13px;font-size:11px;letter-spacing:.08em;gap:6px}
     .btn .i{font-size:12px}
     .cam{width:112px;height:84px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom))}
@@ -536,7 +536,7 @@
   <span class="gift-star" style="--x:77%;--y:76%;--size:15px" aria-hidden="true">✧</span>
   <span class="gift-star" style="--x:67%;--y:85%;--opacity:.38" aria-hidden="true">·</span>
   <div class="gift-content">
-    <h1 class="gift-title" id="giftTitle">有一份特别的礼物送给你</h1>
+    <h1 class="gift-title" id="giftTitle">送你一个圣诞礼物</h1>
     <button class="gift-button" id="giftButton" type="button">
       <span class="gift-envelope">
         <span class="gift-pocket" aria-hidden="true"></span>
@@ -575,6 +575,7 @@
 
 <nav class="ctl" aria-label="圣诞树工具">
   <button class="btn gallery-toggle" id="btnGallery" type="button" aria-pressed="false"><span aria-hidden="true">✧</span><span id="galleryLabel">展开回忆</span></button>
+  <button class="btn" id="btnGesture" type="button"><i class="i">✋</i>手势</button>
   <button class="btn" id="btnPhoto" type="button"><i class="i">▣</i>照片</button>
   <button class="btn" id="btnMusic" type="button"><i class="i">♪</i>音乐</button>
   <button class="btn" id="btnDecorate" type="button" aria-expanded="false" aria-controls="ornamentTray">挂饰</button>
@@ -584,7 +585,6 @@
     <div class="ctl-menu">
       <button class="btn" id="btnSnapshot" type="button">保存纪念图</button>
       <button class="btn" id="btnChooseMusic" type="button">选择音乐</button>
-      <button class="btn" id="btnGesture" type="button"><i class="i">✋</i>试试手势</button>
       <button class="btn" id="btnLetter" type="button">打开这封信</button>
       <button class="btn" id="btnSave" type="button">保存作品</button>
       <button class="btn" id="btnImport" type="button">导入作品</button>
@@ -648,7 +648,7 @@
     <button class="editbtn" id="btnEdit" type="button">编辑</button>
 
     <div id="lView">
-      <p class="to" id="lTo">致 小朋友</p>
+      <p class="to" id="lTo">致 张越同学</p>
       <h1 class="greet" id="lGreet">见字如面</h1>
       <div class="body" id="lBody"></div>
       <p class="sign" id="lSign">—— 一位朋友</p>
@@ -656,7 +656,7 @@
     </div>
 
     <div class="ledit" id="lEdit" hidden>
-      <label>收信人<input id="eTo" maxlength="20" placeholder="小朋友"></label>
+      <label>收信人<input id="eTo" maxlength="20" placeholder="张越同学"></label>
       <label>抬头<input id="eGreet" maxlength="24" placeholder="见字如面"></label>
       <label>正文<textarea id="eBody" placeholder="想说的话，空一行分段"></textarea></label>
       <label>落款<input id="eFrom" maxlength="24" placeholder="一位朋友"></label>
@@ -689,10 +689,10 @@
    * 0. 配置
    * =======================================================*/
   var CONFIG = {
-    giftTo: '小朋友',
+    giftTo: '张越同学',
     // 构建时由 tools/build-single.py 把 photos/ 下的图片内嵌为 window.__XMAS_PHOTOS__
     photos: (typeof window !== 'undefined' && window.__XMAS_PHOTOS__) || [],
-    to:    '小朋友',
+    to:    '张越同学',
     from:  '一位朋友',
     greet: '见字如面',
     body:  '圣诞快乐！\n\n冬天一到，街上的灯就亮得早。这棵小树也点亮了，挂了几张照片，留给你慢慢看。\n\n愿这个冬天有热茶、晴天，也有一些值得记下来的小事。'
@@ -1770,7 +1770,7 @@
       if (waits[k]) await new Promise(function (r) { setTimeout(r, waits[k]); });
       try {
         diagLine('getUserMedia #' + (k + 1) + ' · ' + JSON.stringify(variants[k].video));
-        var st = await withTimeout(navigator.mediaDevices.getUserMedia(variants[k]), 12000, 'CAMERA_TIMEOUT');
+        var st = await withTimeout(navigator.mediaDevices.getUserMedia(variants[k]), k === 0 ? 60000 : 12000, 'CAMERA_TIMEOUT');
         var tr = st.getVideoTracks()[0];
         diagLine('  ✓ 成功：' + (tr && tr.label ? tr.label : 'unnamed'));
         G.cameraCount = Math.max(G.cameraCount, 1);
@@ -1925,7 +1925,8 @@
         toast('当前环境不支持摄像头，已切换为点击模式', 4000);
       } else if (/CAMERA_FAIL|CAMERA_TIMEOUT/.test(msg)) {
         var raw = msg.replace('CAMERA_FAIL ', '');
-        if (/NotAllowed|Permission/i.test(raw)) toast('摄像头未授权：允许后重试；内嵌预览窗口请拖进独立浏览器窗口打开', 6200);
+        if (/CAMERA_TIMEOUT/.test(raw)) toast('等待摄像头授权超时：请在浏览器弹窗里点「允许」后重试', 6200);
+        else if (/NotAllowed|Permission/i.test(raw)) toast('摄像头未授权：允许后重试；内嵌预览窗口请拖进独立浏览器窗口打开', 6200);
         else if (/NotReadable|Device in use|Could not start|TrackStartError/i.test(raw)) toast('摄像头被占用：关掉其它预览窗口或占用摄像头的程序后重试', 6200);
         else if (/NotFound|DevicesNotFound|Overconstrained/i.test(raw)) toast('没有找到摄像头设备，已切换为点击模式', 4000);
         else if (/shutdown|AbortError/i.test(raw)) toast('摄像头被系统中断（Failed due to shutdown）：拔插/换 USB 口后重试，详见诊断', 7000);
@@ -3109,7 +3110,7 @@
   }
 
   function saveEdit() {
-    CONFIG.to = ($('eTo').value || '').trim() || '小朋友';
+    CONFIG.to = ($('eTo').value || '').trim() || '张越同学';
     CONFIG.greet = ($('eGreet').value || '').trim() || '见字如面';
     CONFIG.from = ($('eFrom').value || '').trim() || '我';
     CONFIG.body = $('eBody').value.replace(/\r\n/g, '\n').replace(/\s+$/, '');
